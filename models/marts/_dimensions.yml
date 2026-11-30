@@ -1,0 +1,111 @@
+version: 2
+
+models:
+  - name: dim_regions
+    description: >-
+      One row per source region, keyed by region_id. Shared geographic lookup
+      for supplier analysis. Reflects current source attributes, without history.
+    config:
+      materialized: table
+      tags: ['marts', 'dimensions']
+    columns:
+      - name: region_id
+        description: Source region key; unique at the region grain.
+        data_tests:
+          - unique
+          - not_null
+      - name: region_name
+        description: Region label used for geographic dashboard filters.
+        data_tests:
+          - not_null
+      - name: region_comment
+        description: Free-text region commentary from the source.
+
+  - name: dim_suppliers
+    description: >-
+      One row per source supplier, keyed by supplier_id, with nation and region
+      attributes. Join fct_order_items on supplier_id for supplier-origin
+      geography; this is not customer or delivery-destination geography.
+      Left joins retain suppliers when geography is missing. Reflects current
+      source attributes, without history. Account balance is a supplier-level
+      balance and must not be summed after joining to order items.
+    config:
+      materialized: table
+      tags: ['marts', 'dimensions']
+    columns:
+      - name: supplier_id
+        description: Source supplier key; joins to fct_order_items.supplier_id.
+        data_tests:
+          - unique
+          - not_null
+      - name: supplier_name
+        description: Supplier display name.
+        data_tests:
+          - not_null
+      - name: supplier_address
+        description: Supplier address from the source.
+      - name: phone_number
+        description: Supplier contact telephone number.
+      - name: account_balance
+        description: Current source supplier account balance; not an order-item measure.
+      - name: supplier_comment
+        description: Free-text supplier commentary from the source.
+      - name: nation_id
+        description: Source nation key associated with the supplier.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_tpch__nations')
+                field: nation_id
+      - name: nation_name
+        description: Supplier nation label.
+        data_tests:
+          - not_null
+      - name: region_id
+        description: Region key derived through the supplier nation.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_id
+      - name: region_name
+        description: Supplier region label, denormalized for dashboard filtering.
+        data_tests:
+          - not_null
+
+  - name: dim_parts
+    description: >-
+      One row per source part, keyed by part_id. Join fct_order_items on part_id
+      to analyze sales by brand, manufacturer, type, size and container.
+      Reflects current source attributes, without history. Supplier-specific
+      cost and available quantity belong at the part-supplier grain and are
+      intentionally excluded.
+    config:
+      materialized: table
+      tags: ['marts', 'dimensions']
+    columns:
+      - name: part_id
+        description: Source part key; joins to fct_order_items.part_id.
+        data_tests:
+          - unique
+          - not_null
+      - name: part_name
+        description: Part display name from the source.
+        data_tests:
+          - not_null
+      - name: manufacturer
+        description: Part manufacturer label.
+      - name: brand
+        description: Part brand label.
+      - name: part_type
+        description: Source part classification, including material.
+      - name: part_size
+        description: Source part size classification.
+      - name: container
+        description: Source packaging or container classification.
+      - name: retail_price
+        description: Current source retail price; not the actual historical selling price.
+      - name: part_comment
+        description: Free-text part commentary from the source.

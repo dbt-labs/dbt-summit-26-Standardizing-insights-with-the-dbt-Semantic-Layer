@@ -23,8 +23,21 @@ models:
         description: foreign id for customers
       - name: part_id
         description: foreign id for part
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_parts')
+                field: part_id
       - name: supplier_id
         description: foreign id for suppliers
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_suppliers')
+                field: supplier_id
+
       - name: order_item_status_code
         description: status of the order item
       - name: return_flag
