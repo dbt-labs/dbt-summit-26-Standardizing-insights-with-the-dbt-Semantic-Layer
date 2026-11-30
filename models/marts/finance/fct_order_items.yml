@@ -22,9 +22,22 @@ models:
       - name: customer_id
         description: foreign id for customers
       - name: part_id
-        description: foreign id for part
+        description: Foreign key to dim_parts; joins each order line to one part.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_parts')
+                field: part_id
       - name: supplier_id
-        description: foreign id for suppliers
+        description: Foreign key to dim_suppliers; geography refers to the supplier's location.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_suppliers')
+                field: supplier_id
+
       - name: order_item_status_code
         description: status of the order item
       - name: return_flag

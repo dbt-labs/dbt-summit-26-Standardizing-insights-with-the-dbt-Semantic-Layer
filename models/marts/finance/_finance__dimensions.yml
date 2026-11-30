@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: dim_parts
+    description: >-
+      One row per TPCH part, including parts without orders. Current-state
+      descriptive attributes for joining to fct_order_items on part_id.
+      Retail price is a source reference price, not the historical selling price.
+    columns:
+      - name: part_id
+        description: Source part key and primary key of this dimension.
+        data_tests:
+          - unique
+          - not_null
+      - name: part_name
+        description: Descriptive part name from the source.
+      - name: manufacturer
+        description: Manufacturer of the part.
+      - name: brand
+        description: Brand of the part.
+      - name: part_type
+        description: Source part classification, including material and finish.
+      - name: part_size
+        description: Source numeric size classification of the part.
+      - name: container
+        description: Packaging or container classification of the part.
+      - name: retail_price
+        description: Current source reference retail price per unit; not additive across order lines.
+      - name: part_comment
+        description: Additional source commentary about the part.
+
+  - name: dim_regions
+    description: >-
+      One row per TPCH region. Join dim_suppliers on region_id to analyze
+      supplier geography. This lookup does not represent order destinations.
+    columns:
+      - name: region_id
+        description: Source region key and primary key of this dimension.
+        data_tests:
+          - unique
+          - not_null
+      - name: region_name
+        description: Source region name.
+        data_tests:
+          - not_null
+      - name: region_comment
+        description: Additional source commentary about the region.
+
+  - name: dim_suppliers
+    description: >-
+      One row per TPCH supplier, including suppliers without orders. Current-state
+      attributes with supplier nation and region, joined to fct_order_items on
+      supplier_id. Geography describes the supplier, not the customer or delivery
+      destination. Left joins retain suppliers with missing geography for testing.
+    columns:
+      - name: supplier_id
+        description: Source supplier key and primary key of this dimension.
+        data_tests:
+          - unique
+          - not_null
+      - name: supplier_name
+        description: Supplier name from the source.
+      - name: supplier_address
+        description: Supplier address from the source.
+      - name: phone_number
+        description: Supplier contact phone number.
+      - name: account_balance
+        description: Current source supplier account balance; not additive across order lines.
+      - name: nation_id
+        description: Source key of the supplier's nation.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_tpch__nations')
+                field: nation_id
+      - name: nation_name
+        description: Name of the supplier's nation.
+        data_tests:
+          - not_null
+      - name: region_id
+        description: Source region key derived from the supplier's nation.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_id
+      - name: region_name
+        description: Name of the supplier's region, included for direct BI filtering.
+        data_tests:
+          - not_null
+      - name: supplier_comment
+        description: Additional source commentary about the supplier.
