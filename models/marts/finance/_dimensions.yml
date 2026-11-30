@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: dim_regions
+    description: >-
+      Current-state geographic region dimension, with one row per region_id.
+      Includes all regions in the source, even those without suppliers or sales.
+      Join from dim_suppliers using region_id; supplier region is distinct from
+      customer region and is not a shipping destination.
+    columns:
+      - name: region_id
+        description: Source region identifier and primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: region_name
+        description: Geographic region name from the source.
+        data_tests:
+          - not_null
+      - name: region_comment
+        description: Source commentary about the region.
+
+  - name: dim_suppliers
+    description: >-
+      Current-state supplier dimension, with one row per supplier_id, including
+      nation and region attributes. Join fct_order_items on supplier_id for
+      supplier-origin geography analysis. All source suppliers are retained;
+      geography relationships are tested separately. Attributes and account
+      balances are not effective-dated historical values. Do not sum supplier
+      account balances after joining to the order-item fact.
+    columns:
+      - name: supplier_id
+        description: Source supplier identifier and primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: supplier_name
+        description: Supplier display name.
+        data_tests:
+          - not_null
+      - name: supplier_address
+        description: Supplier address as supplied by the source.
+      - name: phone_number
+        description: Supplier contact phone number.
+      - name: account_balance
+        description: Current source supplier account balance, not a sales measure.
+      - name: nation_id
+        description: Identifier of the supplier's nation.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_tpch__nations')
+                field: nation_id
+      - name: nation_name
+        description: Name of the supplier's nation.
+        data_tests:
+          - not_null
+      - name: region_id
+        description: Identifier of the supplier's geographic region.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_regions')
+                field: region_id
+      - name: region_name
+        description: Name of the supplier's geographic region, not customer region.
+        data_tests:
+          - not_null
+      - name: supplier_comment
+        description: Source commentary about the supplier.
+
+  - name: dim_parts
+    description: >-
+      Current-state part dimension, with one row per part_id. Join
+      fct_order_items on part_id to analyze sales by brand, manufacturer, type,
+      size, or container. Includes all source parts, even those without sales.
+      Retail price is a source reference price, not a realized transaction price.
+      Supplier-specific costs and available quantities remain at part/supplier
+      grain and are intentionally excluded to preserve one row per part.
+    columns:
+      - name: part_id
+        description: Source part identifier and primary key.
+        data_tests:
+          - unique
+          - not_null
+      - name: part_name
+        description: Part display name.
+        data_tests:
+          - not_null
+      - name: manufacturer
+        description: Source manufacturer of the part.
+      - name: brand
+        description: Source brand of the part.
+      - name: part_type
+        description: Source part type, including material and finish attributes.
+      - name: part_size
+        description: Source size classification for the part.
+      - name: container
+        description: Source packaging or container classification.
+      - name: retail_price
+        description: Current source reference retail price per part, not historical sales price.
+      - name: part_comment
+        description: Source commentary about the part.
